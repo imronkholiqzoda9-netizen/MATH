@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Математическая битва</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0f0e1a 0%, #1b1a2e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .game-container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(20, 22, 40, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 60px;
+            padding: 32px 28px 40px;
+            box-shadow: 0 30px 60px -10px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: all 0.2s;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 18px;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .stat-item span {
+            color: rgba(255, 255, 255, 0.4);
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+        }
+
+        .stat-value {
+            color: #f0f3ff;
+            font-weight: 700;
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, #b0c8ff, #8aa4ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .lives {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .heart {
+            font-size: 1.6rem;
+            line-height: 1;
+            transition: 0.2s;
+            filter: drop-shadow(0 0 6px rgba(255, 80, 80, 0.3));
+        }
+
+        .heart.lost {
+            opacity: 0.2;
+            filter: grayscale(1);
+            transform: scale(0.8);
+        }
+
+        .question-area {
+            margin: 32px 0 28px;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: 3.8rem;
+            font-weight: 700;
+            color: #eef3ff;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.15);
+            padding: 20px 10px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            word-break: break-word;
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            margin: 16px 0 24px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+        }
+
+        .timer-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff6b9d, #ffa26b);
+            border-radius: 10px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 20px rgba(255, 100, 100, 0.2);
+        }
+
+        .timer-fill.warning {
+            background: linear-gradient(90deg, #ff3b5c, #ff8a5c);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin: 20px 0 24px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #d6e0ff;
+            font-size: 1.8rem;
+            font-weight: 600;
+            padding: 18px 8px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.3);
+            letter-spacing: 1px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.94);
+        }
+
+        .option-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: scale(0.96);
+        }
+
+        .option-btn.correct {
+            background: rgba(0, 230, 118, 0.2);
+            border-color: #00e676;
+            color: #b0ffd0;
+            box-shadow: 0 0 30px rgba(0, 230, 118, 0.15);
+        }
+
+        .option-btn.wrong {
+            background: rgba(255, 23, 68, 0.2);
+            border-color: #ff1744;
+            color: #ff8a9e;
+            box-shadow: 0 0 30px rgba(255, 23, 68, 0.15);
+        }
+
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px 20px;
+            border-radius: 60px;
+            margin-top: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-message {
+            font-weight: 500;
+            font-size: 1rem;
+            color: #a8b6e0;
+        }
+
+        .status-message.highlight {
+            color: #ffd866;
+        }
+
+        .status-message.success {
+            color: #7dffb3;
+        }
+
+        .status-message.fail {
+            color: #ff7b9c;
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #c8d4ff;
+            padding: 8px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+        }
+
+        .btn-reset:active {
+            transform: scale(0.94);
+        }
+
+        .footer {
+            margin-top: 24px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.08);
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 20px 16px 28px;
+                border-radius: 36px;
+            }
+            .question-text {
+                font-size: 2.8rem;
+                padding: 16px 8px;
+            }
+            .option-btn {
+                font-size: 1.4rem;
+                padding: 14px 6px;
+            }
+            .stat-item {
+                padding: 6px 14px;
+            }
+            .stat-value {
+                font-size: 1.2rem;
+            }
+            .header {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Шапка: счёт, вопрос, жизни -->
+        <div class="header">
+            <div class="stat-item">
+                <span>📊 Вопрос</span>
+                <span class="stat-value" id="questionCounter">1/15</span>
+            </div>
+            <div class="stat-item">
+                <span>❤️ Жизни</span>
+                <span class="lives" id="livesContainer">
+                    <span class="heart" id="heart1">❤️</span>
+                    <span class="heart" id="heart2">❤️</span>
+                    <span class="heart" id="heart3">❤️</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Таймер -->
+        <div class="timer-bar">
+            <div class="timer-fill" id="timerFill" style="width: 100%;"></div>
+        </div>
+
+        <!-- Вопрос -->
+        <div class="question-area">
+            <div class="question-text" id="questionText">12 + 8</div>
+        </div>
+
+        <!-- Варианты ответов -->
+        <div class="options-grid" id="optionsContainer">
+            <button class="option-btn" data-index="0">20</button>
+            <button class="option-btn" data-index="1">18</button>
+            <button class="option-btn" data-index="2">22</button>
+            <button class="option-btn" data-index="3">16</button>
+        </div>
+
+        <!-- Нижняя панель -->
+        <div class="status-panel">
+            <div class="status-message" id="statusMessage">⏳ Нажми на ответ</div>
+            <button class="btn-reset" id="resetBtn">⟳ Новая игра</button>
+        </div>
+        <div class="footer">⚡ 10 секунд на ответ · 15 вопросов · 3 жизни</div>
+    </div>
+
+    <script>
+        (function() {
+            // ---- DOM элементы ----
+            const questionText = document.getElementById('questionText');
+            const optionsContainer = document.getElementById('optionsContainer');
+            const optionBtns = document.querySelectorAll('.option-btn');
+            const timerFill = document.getElementById('timerFill');
+            const questionCounter = document.getElementById('questionCounter');
+            const statusMsg = document.getElementById('statusMessage');
+            const resetBtn = document.getElementById('resetBtn');
+            const hearts = [
+                document.getElementById('heart1'),
+                document.getElementById('heart2'),
+                document.getElementById('heart3')
+            ];
+
+            // ---- Игровые параметры ----
+            const TOTAL_QUESTIONS = 15;
+            const TIME_LIMIT = 10; // секунд
+            const MAX_LIVES = 3;
+
+            // ---- Состояние ----
+            let currentQuestions = [];       // массив объектов { text, answer, options }
+            let currentIndex = 0;            // индекс текущего вопроса (0-based)
+            let lives = MAX_LIVES;
+            let timer = TIME_LIMIT;
+            let timerInterval = null;
+            let isAnswered = false;          // флаг, чтобы не обрабатывать повторные клики
+            let isGameActive = true;         // игра активна (не закончена)
+
+            // ---- Генерация случайного числа (включительно) ----
+            function randomInt(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            // ---- Генерация одного вопроса (сложение, вычитание, умножение, деление) ----
+            function generateQuestion() {
+                const types = ['add', 'sub', 'mul', 'div'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                let a, b, answer, symbol, text;
+
+                switch (type) {
+                    case 'add':
+                        a = randomInt(2, 20);
+                        b = randomInt(1, 20);
+                        answer = a + b;
+                        symbol = '+';
+                        text = `${a} ${symbol} ${b}`;
+                        break;
+                    case 'sub':
+                        a = randomInt(5, 25);
+                        b = randomInt(1, a - 1);
+                        answer = a - b;
+                        symbol = '−';
+                        text = `${a} ${symbol} ${b}`;
+                        break;
+                    case 'mul':
+                        a = randomInt(2, 9);
+                        b = randomInt(2, 9);
+                        answer = a * b;
+                        symbol = '×';
+                        text = `${a} ${symbol} ${b}`;
+                        break;
+                    case 'div':
+                        // деление без остатка
+                        b = randomInt(2, 9);
+                        const quotient = randomInt(1, 10);
+                        a = b * quotient;
+                        answer = quotient;
+                        symbol = '÷';
+                        text = `${a} ${symbol} ${b}`;
+                        break;
+                    default:
+                        a = randomInt(2, 15);
+                        b = randomInt(1, 15);
+                        answer = a + b;
+                        symbol = '+';
+                        text = `${a} ${symbol} ${b}`;
+                }
+
+                // Генерируем варианты (4 варианта, включая правильный)
+                let options = new Set();
+                options.add(answer);
+                let attempts = 0;
+                while (options.size < 4 && attempts < 100) {
+                    let offset = randomInt(-5, 5);
+                    let candidate = answer + offset;
+                    // чтобы не было отрицательных и слишком больших (для красоты)
+                    if (candidate >= 0 && candidate <= 100 && candidate !== answer) {
+                        options.add(candidate);
+                    }
+                    attempts++;
+                }
+                // если всё же меньше 4, добиваем
+                let fallback = 0;
+                while (options.size < 4) {
+                    let candidate = answer + (fallback % 3 + 1) * (fallback % 2 === 0 ? 1 : -1);
+                    if (candidate >= 0 && candidate <= 100 && !options.has(candidate)) {
+                        options.add(candidate);
+                    }
+                    fallback++;
+                }
+
+                // перемешиваем варианты
+                let optArray = Array.from(options);
+                for (let i = optArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [optArray[i], optArray[j]] = [optArray[j], optArray[i]];
+                }
+
+                return {
+                    text: text,
+                    answer: answer,
+                    options: optArray
+                };
+            }
+
+            // ---- Генерация 15 вопросов ----
+            function generateQuestions(count) {
+                const qs = [];
+                for (let i = 0; i < count; i++) {
+                    qs.push(generateQuestion());
+                }
+                return qs;
+            }
+
+            // ---- Обновить интерфейс (вопрос, варианты, счётчик, таймер) ----
+            function renderQuestion() {
+                if (currentIndex >= TOTAL_QUESTIONS || lives <= 0 || !isGameActive) {
+                    // Игра завершена (победа или поражение)
+                    if (lives <= 0) {
+                        setStatus('💔 Игра окончена! Потеряны все жизни', 'fail');
+                    } else if (currentIndex >= TOTAL_QUESTIONS) {
+                        setStatus('🏆 Поздравляем! Вы ответили на все 15!', 'success');
+                    } else {
+                        setStatus('⏳ Игра остановлена', 'highlight');
+                    }
+                    disableOptions(true);
+                    stopTimer();
+                    return;
+                }
+
+                const q = currentQuestions[currentIndex];
+                questionText.textContent = q.text;
+                questionCounter.textContent = `${currentIndex + 1}/${TOTAL_QUESTIONS}`;
+
+                // Заполняем варианты
+                optionBtns.forEach((btn, idx) => {
+                    btn.textContent = q.options[idx] !== undefined ? q.options[idx] : '?';
+                    btn.disabled = false;
+                    btn.className = 'option-btn';
+                    btn.dataset.correct = (q.options[idx] === q.answer) ? 'true' : 'false';
+                });
+
+                // Сброс флага и таймера
+                isAnswered = false;
+                timer = TIME_LIMIT;
+                timerFill.style.width = '100%';
+                timerFill.classList.remove('warning');
+                setStatus('⏳ Выбери ответ', '');
+
+                // Запускаем таймер
+                startTimer();
+            }
+
+            // ---- Таймер ----
+            function startTimer() {
+                stopTimer();
+                timer = TIME_LIMIT;
+                updateTimerDisplay();
+
+                timerInterval = setInterval(() => {
+                    timer -= 0.1;
+                    if (timer <= 0) {
+                        timer = 0;
+                        updateTimerDisplay();
+                        // Время вышло!
+                        handleTimeout();
+                        stopTimer();
+                    } else {
+                        updateTimerDisplay();
+                    }
+                }, 100);
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+
+            function updateTimerDisplay() {
+                const percent = Math.max(0, (timer / TIME_LIMIT) * 100);
+                timerFill.style.width = percent + '%';
+                if (percent < 25) {
+                    timerFill.classList.add('warning');
+                } else {
+                    timerFill.classList.remove('warning');
+                }
+            }
+
+            // ---- Обработка истечения времени ----
+            function handleTimeout() {
+                if (isAnswered || !isGameActive) return;
+                if (currentIndex >= TOTAL_QUESTIONS || lives <= 0) return;
+
+                // Отмечаем как отвеченный, чтобы не было двойных срабатываний
+                isAnswered = true;
+                // Показываем правильный ответ
+                const q = currentQuestions[currentIndex];
+                optionBtns.forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.dataset.correct === 'true') {
+                        btn.classList.add('correct');
+                    }
+                });
+
+                // Отнимаем жизнь
+                loseLife();
+                setStatus(`⏰ Время вышло! Правильный ответ: ${q.answer}`, 'fail');
+
+                // Переход к следующему вопросу через 1.2 сек
+                setTimeout(() => {
+                    if (isGameActive && lives > 0 && currentIndex < TOTAL_QUESTIONS) {
+                        currentIndex++;
+                        renderQuestion();
+                    } else {
+                        // если жизни кончились или игра завершена
+                        renderQuestion(); // покажет финальный статус
+                    }
+                }, 1200);
+            }
+
+            // ---- Обработка клика по варианту ----
+            function onOptionClick(e) {
+                const btn = e.currentTarget;
+                if (btn.disabled || isAnswered || !isGameActive) return;
+                if (currentIndex >= TOTAL_QUESTIONS || lives <= 0) return;
+
+                const isCorrect = btn.dataset.correct === 'true';
+                isAnswered = true;
+                stopTimer();
+
+                // Блокируем все кнопки
+                optionBtns.forEach(b => b.disabled = true);
+
+                // Подсветка правильного / неправильного
+                optionBtns.forEach(b => {
+                    if (b.dataset.correct === 'true') {
+                        b.classList.add('correct');
+                    }
+                });
+                if (!isCorrect) {
+                    btn.classList.add('wrong');
+                }
+
+                if (isCorrect) {
+                    setStatus('✅ Верно!', 'success');
+                    // переходим к следующему вопросу
+                    setTimeout(() => {
+                        if (isGameActive && lives > 0 && currentIndex < TOTAL_QUESTIONS) {
+                            currentIndex++;
+                            renderQuestion();
+                        } else {
+                            renderQuestion();
+                        }
+                    }, 600);
+                } else {
+                    // Неправильно: отнимаем жизнь
+                    loseLife();
+                    setStatus(`❌ Неверно! Правильный ответ: ${currentQuestions[currentIndex].answer}`, 'fail');
+                    setTimeout(() => {
+                        if (isGameActive && lives > 0 && currentIndex < TOTAL_QUESTIONS) {
+                            currentIndex++;
+                            renderQuestion();
+                        } else {
+                            renderQuestion();
+                        }
+                    }, 1200);
+                }
+            }
+
+            // ---- Потеря жизни ----
+            function loseLife() {
+                if (lives <= 0) return;
+                lives--;
+                updateHearts();
+                if (lives === 0) {
+                    isGameActive = false;
+                    stopTimer();
+                    disableOptions(true);
+                    setStatus('💔 Игра окончена! Жизни кончились', 'fail');
+                    // показываем правильный ответ на текущем вопросе
+                    if (currentIndex < TOTAL_QUESTIONS) {
+                        const q = currentQuestions[currentIndex];
+                        optionBtns.forEach(b => {
+                            b.disabled = true;
+                            if (b.dataset.correct === 'true') {
+                                b.classList.add('correct');
+                            }
+                        });
+                    }
+                }
+            }
+
+            // ---- Обновить отображение сердец ----
+            function updateHearts() {
+                hearts.forEach((heart, idx) => {
+                    if (idx < lives) {
+                        heart.classList.remove('lost');
+                    } else {
+                        heart.classList.add('lost');
+                    }
+                });
+            }
+
+            // ---- Включить/выключить кнопки ----
+            function disableOptions(disabled) {
+                optionBtns.forEach(b => b.disabled = disabled);
+            }
+
+            // ---- Установить статус ----
+            function setStatus(text, type = '') {
+                statusMsg.textContent = text;
+                statusMsg.className = 'status-message' + (type ? ' ' + type : '');
+            }
+
+            // ---- Сброс игры (новая) ----
+            function resetGame() {
+                stopTimer();
+                // Сброс состояния
+                lives = MAX_LIVES;
+                currentIndex = 0;
+                isGameActive = true;
+                isAnswered = false;
+                timer = TIME_LIMIT;
+
+                updateHearts();
+                currentQuestions = generateQuestions(TOTAL_QUESTIONS);
+                renderQuestion();
+                disableOptions(false);
+                setStatus('🔄 Новая игра!', 'highlight');
+                // убираем подсветку через секунду
+                setTimeout(() => {
+                    if (isGameActive) {
+                        setStatus('⏳ Выбери ответ', '');
+                    }
+                }, 1000);
+            }
+
+            // ---- Инициализация ----
+            function initGame() {
+                // Навешиваем обработчики на кнопки
+                optionBtns.forEach(btn => {
+                    btn.addEventListener('click', onOptionClick);
+                });
+
+                resetBtn.addEventListener('click', resetGame);
+
+                // Старт
+                resetGame();
+            }
+
+            // Запуск
+            initGame();
+        })();
+    </script>
+</body>
+</html>
